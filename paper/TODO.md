@@ -5,25 +5,25 @@ Tick an item by changing `[ ]` to `[x]`.
 
 ## Writing the draft
 
-- [ ] Evaluation prose: perturbation study. Opening paragraph, sweep table, and Spatial Translation and Spatial Scaling are done; jitter, subsampling, uniform noise, temporal offset and the summary remain.
+- [ ] Evaluation prose: perturbation study. All subsections drafted on 11 Dec 2026 with the unbiased perturbation MMD and means over windows. Review the parts marked `NOT REVIEWED` in `sections/evaluation.tex` and `sections/methodology.tex`, then delete the markers and the commented-out old versions.
 - [ ] Evaluation prose: simulator study
 - [ ] Discussion (no outline yet). Includes the Example Study, moved here from the Evaluation as a recommendation or ablation study.
 - [ ] Conclusion
 - [ ] Abstract (150 to 250 words)
 - [ ] Introduction prose: update to the new outline structure, and write the road map paragraph
-- [ ] Perturbation figures: one per subsection with its own caption. Translation and scaling are done; jitter, subsampling, uniform noise and temporal offset remain.
+- [x] Perturbation figures: one per subsection with its own caption (all six placed; mean over windows, pushed 11 Dec 2026).
 
 ## Content still open
 
 | Item | Section | Notes |
 |---|---|---|
 | [ ] Radiometric calibration of the scene | Methodology, Framework Overview | Done. Need to review and report only, so the scene can be reproduced. It does not change the v2e or V2CE data. Data: `Data/Radiometric_Camera_Calib_08062026` |
-| [ ] Uncertainty of the perturbation responses | Evaluation, Perturbation Study | The whole-recording noise floor run can serve as the basis |
+| [x] Uncertainty of the perturbation responses | Evaluation, Perturbation Study | Decided 11 Dec 2026: sampling noise is not an issue for translation, scaling and jitter (zero change gives exactly zero); its role is explained only under subsampling. The split study (`docs/mmd-sampling-noise-study.md`) was stopped. |
 | [ ] Parameter tuning example | Discussion | Promised in the introduction. Moved from the Evaluation's Example Study to the Discussion, as a recommendation or ablation study |
 
 ## Fixes in the outline
 
-- [ ] Subsampling bullet: still describes the mean ("The plotted mean MMD distances...", "The largest kernel shows a small increase at the strongest subsampling level"). The figures now use the median, under which that increase is zero. Recheck the bullet against the median figure.
+- [ ] Perturbation bullets (jitter, subsampling, uniform noise, temporal offset, summary) are outdated since the unbiased perturbation MMD: e.g. the 3-pixel kernel no longer stays at zero under uniform noise, and the 15-pixel kernel, not the 3-pixel one, responds first to jitter. The evaluation text supersedes them; update the outline only if it is still needed.
 - [ ] Subsampling and Uniform noise bullets: `%` is not escaped (write `\%`). LaTeX reads `%` as the start of a comment, so the rest of those lines is missing from the PDF.
 - [ ] Chamfer is still called a "baseline" (background bullet, methodology overview, the "Chamfer baseline" subsection). It is now an independent verification.
 - [ ] Framework bullet: "support both types of comparison" comes before either type is named.
@@ -46,7 +46,7 @@ Tick an item by changing `[ ]` to `[x]`.
 
 ## Fixes in the figures
 
-- [ ] Perturbation PNGs (`Images/perturbation_*.png`): the text inside the images does not match the paper. Re-export from `notebook/perturbation.ipynb` once fixed, for all six figures.
+- [ ] Perturbation PNGs (`Images/perturbation_*.png`): the text inside the images does not match the paper. Re-export with `analysis/unbiased_perturbation_mmd_mean_figures.py` once fixed, for all six figures and the Methodology figure.
   - The subtitle says "whiskers: window 5–95%". The paper avoids "whiskers"; the captions describe the vertical lines instead.
   - Each image has an in-figure title (e.g. "Spatial offset x+y: responses across F1–F5"). IEEE figures carry no title inside the image, and "Spatial offset x+y" does not match "spatial translation" in the text. Remove the title and subtitle.
   - Panel names read "MMD RBF-3", "MMD RBF-15", "MMD RBF-75", while the text says "the 3-pixel kernel". Rename to match, e.g. "MMD, $d$ = 3 px".
@@ -57,6 +57,6 @@ Tick an item by changing `[ ]` to `[x]`.
 - [x] Kernel bandwidths and how they were chosen: 3, 15 and 75 px, in Choice of Parameters.
 - [x] Choice of parameters: space-time scale, window length and SWD-guided kernel choice.
 - [x] Which noise floor to use: the neighbouring-turns run, `output/noise_floor/neighbouring_turns_20261002_175852` (every turn against the next, same phase).
-- [x] Perturbation curves use the median over windows, not the mean (decided 9 Nov 2026); the mean is kept in `notebook/perturbation.ipynb` for comparison.
+- [x] Perturbation curves use the mean over windows (decided 11 Dec 2026, replacing the median of 9 Nov 2026). For MMD, the signed estimates are averaged before the square root. Old median figures are in `Images/old_median/`.
 - [x] v2e timing check: v2e matches real best when shifted by 3 to 7 ms. Not significant, no text needed.
 - [x] Manuscript skeleton: section files for Methodology, Evaluation, Discussion and Conclusion.

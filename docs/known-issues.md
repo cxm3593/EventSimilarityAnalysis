@@ -37,7 +37,7 @@ In F1 and F2, where the real recording drifts most, v2e's distance also rises fr
 - The outline's claim that v2e's equivalent rotation changes little from F1 to F4. With
   rotation 0 only, the SWD distance increases with speed. The equivalent rotations have not
   been recomputed.
-- The numbers in `docs/simulator-section-update-report.md`.
+- The numbers in `docs/archive/simulator-section-update-report.md`, which is archived.
 
 The perturbation study and the noise floor are not affected. They do not use simulated
 events.

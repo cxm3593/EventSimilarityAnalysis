@@ -1,5 +1,13 @@
 # Simulator section: what to update
 
+> **Archived 21 December 2026. Do not use these numbers in the paper.** Simulated rotations 1
+> and 2 were compared with real rotation 0, not with real events from the same moment (see
+> `docs/known-issues.md`, issue 1). The comparison will be rerun and a new report written.
+> This version is kept to compare the old and new distances.
+>
+> Correction to decision 2: the 40 windows are spread evenly over the whole turn. They are
+> not the first 40 windows of each rotation, so the reason given there for a rerun is wrong.
+
 This report checks the outline's Simulator Study claims against the two changes made to the perturbation study (the unbiased perturbation MMD and the mean over windows) and lists what must change before the section is drafted.
 
 Status, 14 December 2026. The paper's Simulator Study subsections are still empty headings; the claims below are from `paper/outline.tex`.

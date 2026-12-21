@@ -38,7 +38,12 @@ def _configure_cuda_path_from_python_packages():
     cuda_roots = []
 
     for package_name in _NVIDIA_CUDA_PACKAGES:
-        spec = importlib.util.find_spec(package_name)
+        try:
+            spec = importlib.util.find_spec(package_name)
+        except (ImportError, ValueError):
+            # find_spec raises, rather than returning None, when the parent
+            # "nvidia" package is not installed.
+            continue
         if spec is None or spec.submodule_search_locations is None:
             continue
         cuda_roots.append(Path(next(iter(spec.submodule_search_locations))))

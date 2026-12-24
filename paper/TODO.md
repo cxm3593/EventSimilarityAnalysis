@@ -41,6 +41,7 @@ Tick an item by changing `[ ]` to `[x]`.
 ## Fixes in the prose
 
 - [ ] `sections/methodology.tex` loose ends: the window-length reference to Section~ef{sec:parameters} in Event Representation is circular with Choice of Parameters; "A finite set of directions only approximates SWD..." in the SWD subsection repeats the Monte Carlo error text; the radiometric placeholder (`% Leave a space for`) in the Framework Overview.
+- [ ] `sections/evaluation.tex`, Spatial Translation and Scaling: the scaling numbers in the text were made with the wrong disk centre, about 20 px off (found and rerun 23 Dec 2026). The figure was replaced on 24 Dec 2026. Two statements in the text still have to change: the 3-pixel kernel no longer responds at 1.02 (zero in every recording; at 0.98 it responds only in F1 and F3), and F1 is 27 to 40\% higher than F5 in Chamfer, not 28 to 40\%. The other scaling numbers hold. Then delete the line marked `SCALING RESULTS OUTDATED`.
 - [ ] `sections/evaluation.tex`, Spatial Translation and Spatial Scaling: rework the MMD and Chamfer paragraphs so each states its point first and the numbers follow as evidence for it, rather than listing values.
 - [ ] `sections/background.tex`: Chamfer is called a "baseline"; the sentence "This motivates the sampling and real--real references used in the evaluation" refers to a test that no longer exists; no closing paragraph.
 
@@ -57,6 +58,6 @@ Tick an item by changing `[ ]` to `[x]`.
 - [x] Kernel bandwidths and how they were chosen: 3, 15 and 75 px, in Choice of Parameters.
 - [x] Choice of parameters: space-time scale, window length and SWD-guided kernel choice.
 - [x] Which noise floor to use: the neighbouring-turns run, `output/noise_floor/neighbouring_turns_20261002_175852` (every turn against the next, same phase).
-- [x] Perturbation curves use the mean over windows (decided 11 Dec 2026, replacing the median of 9 Nov 2026). For MMD, the signed estimates are averaged before the square root. Old median figures are in `Images/old_median/`.
+- [x] Perturbation curves use the mean over windows (decided 11 Dec 2026, replacing the median of 9 Nov 2026). For MMD, the signed estimates are averaged before the square root. Old median figures are in `Images/old_median/`, except the scaling one, which was archived because it used the wrong disk centre.
 - [x] v2e timing check: v2e matches real best when shifted by 3 to 7 ms. Not significant, no text needed.
 - [x] Manuscript skeleton: section files for Methodology, Evaluation, Discussion and Conclusion.

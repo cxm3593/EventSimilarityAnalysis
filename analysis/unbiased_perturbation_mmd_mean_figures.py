@@ -14,7 +14,7 @@ windows:
 - Subsampling is plotted as retained events in percent on a reversed axis, 100 on the
   left to 25 on the right, so that no change is on the left as for the other perturbations.
 
-Outputs, in <run_dir>/figures_mean/:
+Outputs, in <run_dir>/figures_mean/ or the folder given with --output:
     perturbation_overview_mean_unbiased.html     all perturbations, all five metrics
     <perturbation>_mean_unbiased.html            one figure per perturbation
     mmd_estimator_comparison_mean.html           Methodology figure, standard vs unbiased;
@@ -40,7 +40,8 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 from analysis.unbiased_perturbation_mmd_figures import (  # noqa: E402
-    MAGNITUDE_LABELS, METRIC_ORDER, MODIFIER_LABELS, MMD_METRICS, MODIFIER_ORDER, SHOW_WINDOW_SPREAD, combined_summary, load_original_summary,
+    MAGNITUDE_LABELS, METRIC_ORDER, MODIFIER_LABELS, MMD_METRICS, MODIFIER_ORDER, SCALING_MMD_RUN, SCALING_RUN,
+    SHOW_WINDOW_SPREAD, combined_summary, load_original_summary,
     load_rerun_summary, perturbation_overview, single_perturbation_figure,
     temporal_offset_figure, with_frequency,
 )
@@ -166,10 +167,11 @@ def estimator_figure(run_dir: Path, out_dir: Path) -> None:
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("run_dir", type=Path)
+    parser.add_argument("--output", type=Path, default=None, help="folder for the figures")
     args = parser.parse_args()
     run_dir = args.run_dir.resolve()
-    out_dir = run_dir / "figures_mean"
-    out_dir.mkdir(exist_ok=True)
+    out_dir = args.output.resolve() if args.output else run_dir / "figures_mean"
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     perturbation_figures(run_dir, out_dir)
     estimator_figure(run_dir, out_dir)
@@ -178,6 +180,7 @@ def main():
             "script": "analysis/unbiased_perturbation_mmd_mean_figures.py",
             "created": datetime.now().isoformat(timespec="seconds"),
             "source_run": str(run_dir),
+            "scaling_runs": [SCALING_RUN.name, SCALING_MMD_RUN.name],
             "mmd_curve": "sqrt(max(mean over windows of signed MMD^2, 0)), unbiased perturbation MMD",
             "swd_chamfer_curve": "mean over windows of the per-window distance (original source runs)",
             "vertical_bars": "5th to 95th percentile of the per-window distances",

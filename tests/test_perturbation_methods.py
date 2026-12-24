@@ -94,6 +94,33 @@ def test_scaling_uses_calibrated_centre_and_preserves_time(window):
     np.testing.assert_array_equal(result[:, 2], window.points[:, 2])
 
 
+def test_loader_uses_disk_centre_of_the_final_files(tmp_path, window):
+    """The record holds the disk centre before and after alignment; the files are after."""
+    folder = tmp_path / "f1"
+    folder.mkdir()
+    (folder / "result.yaml").write_text(yaml.safe_dump({
+        "spatial_fine_calibration": {"real_ellipse": {"center": [10.0, 10.0]}},
+        "masked_events": {"mask_ellipse": {"center": [30.0, 10.0]}},
+        "temporal_fine_calibration": {"symmetry_period_us": 50}}))
+    window.trial = Trial.load(tmp_path, "f1")
+    assert window.trial.ellipse_centre == (30.0, 10.0)
+    window.points = np.array([[30.0, 10.0, 0.0], [40.0, 10.0, 1.0]])
+    for factor, x in ((0.9, 39), (1.2, 42)):
+        np.testing.assert_allclose(methods.SpatialScaling.apply(window, factor, None),
+                                   [[30, 10, 0], [x, 10, 1]])
+
+
+def test_run_with_only_swd_and_chamfer(trial, args, config, tmp_path):
+    """The scaling rerun measures two metrics; MMD comes from its own script."""
+    chosen = runner.parse_args(["--metrics", "swd", "chamfer"]).metrics
+    summary = shared.evaluate_perturbation(methods.SpatialScaling, trial, MemoryStream(np.arange(1001)),
+                                           args, config, build_metrics(chosen, config), tmp_path / "two")
+    assert set(summary.metric) == {"swd", "chamfer"}
+    record = yaml.safe_load((tmp_path / "two/run_config.yaml").read_text())
+    assert set(record["metric_settings"]) == {"swd", "chamfer"}
+    assert record["trial"]["ellipse_centre"] == [4, 3]
+
+
 def test_jitter_bounds_reproducibility_and_common_directions(window):
     small = methods.SpatialJitter.apply(window, 0.5, shared.window_rng(0, "jitter", window))
     large = methods.SpatialJitter.apply(window, 8, shared.window_rng(0, "jitter", window))

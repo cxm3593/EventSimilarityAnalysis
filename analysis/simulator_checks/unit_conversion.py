@@ -10,13 +10,14 @@ Two outputs:
   rotation_crosswalk.csv  the distance a rotation of 1, 5 or 10 degrees produces, and the
                           other perturbations that produce the same distance
 
-Sources: spatial offset/scaling/jitter from the 22 Sep run, uniform noise from the 21 Sep
+Sources: spatial offset/jitter from the 22 Sep run, scaling from the 23 Dec runs with the
+corrected disk centre, uniform noise from the 21 Sep
 run, temporal offset from the 23-24 Sep run, simulator distances from the comparison runs.
 """
 
 import pandas as pd
 
-from _shared import (RECORDINGS, SAMPLING_NOISE_RUN, SPATIAL_RUN, TEMPORAL_RUN,
+from _shared import (RECORDINGS, SAMPLING_NOISE_RUN, SCALING_MMD_RUN, SCALING_RUN, SPATIAL_RUN, TEMPORAL_RUN,
                      comparison_runs, start, trial_name)
 
 METRICS = ["swd", "mmd_rbf75", "mmd_rbf15"]
@@ -33,7 +34,9 @@ UNITS = {
 
 def load_curves() -> pd.DataFrame:
     parts = [pd.read_csv(SPATIAL_RUN / f"{name}_summary.csv")
-             for name in ("spatial_offset", "spatial_scaling", "spatial_jitter")]
+             for name in ("spatial_offset", "spatial_jitter")]
+    parts.append(pd.read_csv(SCALING_RUN / "spatial_scaling_summary.csv"))
+    parts.append(pd.read_csv(SCALING_MMD_RUN / "standard/spatial_scaling_summary.csv"))
     parts.append(pd.read_csv(SAMPLING_NOISE_RUN / "uniform_noise_summary.csv"))
     parts.append(pd.read_csv(TEMPORAL_RUN / "summary.csv"))
     return pd.concat(parts, ignore_index=True)

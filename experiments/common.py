@@ -67,7 +67,7 @@ class Trial:
     v2e_path: Path
     rotation_period_us: int
     rotation_period_source: str
-    ellipse_centre: tuple
+    ellipse_centre: tuple  # disk centre in the final files, after alignment
     calibration: dict = field(repr=False, default_factory=dict)
 
     @classmethod
@@ -89,7 +89,10 @@ class Trial:
             period = int(round(quarter * 4))
             source = "4 x symmetry_period_us from result.yaml (fallback)"
 
-        centre = result["spatial_fine_calibration"]["real_ellipse"]["center"]
+        # The final files are in v2e's frame, so the disk centre must be too. This is the
+        # ellipse masked_events.py cut both files with. `real_ellipse` is where the disk
+        # was before the real events were moved, about 20 px away.
+        centre = result["masked_events"]["mask_ellipse"]["center"]
         return cls(
             name=name,
             directory=directory,

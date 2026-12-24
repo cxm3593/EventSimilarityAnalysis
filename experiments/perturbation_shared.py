@@ -269,11 +269,12 @@ def add_metric_curves(figure, summary: pd.DataFrame, metric: str, row: int):
 
 
 def plot_comparison(summary: pd.DataFrame, method, path: Path):
-    """Five metric subplots with stable recording colours and physical x labels."""
-    figure = make_subplots(rows=len(METRIC_KEYS), cols=1, shared_xaxes=True, subplot_titles=list(METRIC_KEYS))
-    for row, key in enumerate(METRIC_KEYS, 1):
+    """One subplot per measured metric, with stable recording colours and physical x labels."""
+    keys = [key for key in METRIC_KEYS if key in set(summary.metric)]
+    figure = make_subplots(rows=len(keys), cols=1, shared_xaxes=True, subplot_titles=keys)
+    for row, key in enumerate(keys, 1):
         add_metric_curves(figure, summary, key, row)
-    figure.update_xaxes(title_text=method.x_label, row=len(METRIC_KEYS), col=1)
+    figure.update_xaxes(title_text=method.x_label, row=len(keys), col=1)
     palette = ["#e74c3c", "#e67e22", "#27ae60", "#2980b9", "#8e44ad"]
     colours = {name: palette[index % len(palette)] for index, name in enumerate(summary.trial.unique())}
     figure.for_each_trace(lambda trace: trace.update(line_color=colours[trace.name]))

@@ -86,14 +86,15 @@ def validate_trial(source: Path, trial: str, method: str, signature: dict) -> tu
     results = pd.read_csv(directory / "results.csv")
     summary = pd.read_csv(directory / "summary.csv")
     sweep = config["arguments"][METHODS[method].sweep_argument]
-    expected = len(windows) * len(sweep) * len(METRIC_KEYS)
+    metrics = set(signature["metric_settings"])
+    expected = len(windows) * len(sweep) * len(metrics)
     keys = [*GROUP_KEYS, "period_index", "window_index"]
     if len(results) != expected or results.duplicated(keys).any():
         raise ValueError(f"Missing or duplicate comparisons: {directory}")
     if set(results.trial) != {trial} or set(results.perturbation) != {method}:
         raise ValueError(f"Mixed trial/method rows: {directory}")
     np.testing.assert_allclose(sorted(results.magnitude.unique()), sorted(sweep), rtol=1e-12, atol=1e-12)
-    if set(results.metric) != set(METRIC_KEYS):
+    if set(results.metric) != metrics:
         raise ValueError(f"Missing metrics: {directory}")
     if not results.status.isin(["ok", "insufficient_events"]).all():
         raise ValueError(f"Unexpected failure status: {directory}")

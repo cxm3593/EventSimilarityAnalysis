@@ -24,6 +24,9 @@ from common import Trial  # noqa: E402
 TRIALS = ROOT.parent / "EventCamCalib/output/trials"
 PERTURBATION = ROOT / "output/perturbation"
 SPATIAL_RUN = PERTURBATION / "spatial_20260922_181016_100519"
+# Scaling with the corrected disk centre (docs/known-issues.md, issue 2)
+SCALING_RUN = PERTURBATION / "scaling_20261223_192609_516894"
+SCALING_MMD_RUN = PERTURBATION / "unbiased_perturbation_mmd_scaling_20261223_193447"
 SAMPLING_NOISE_RUN = PERTURBATION / "sampling_noise_20260921_210141_079777"
 TEMPORAL_RUN = PERTURBATION / "temporal_20260923_175125_279651"
 SIMULATOR = ROOT / "output/simulator"

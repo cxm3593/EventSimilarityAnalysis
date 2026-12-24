@@ -13,5 +13,8 @@ wheels/
 # Output directory
 output/
 
+# Latest valid results (about 100 MB, copied from output/)
+/results/
+
 # Code export
 code_export/

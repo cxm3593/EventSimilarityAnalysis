@@ -26,11 +26,15 @@ are written to separate folders in the original results.csv format:
         standard/<trial>/<perturbation>/results.csv summary.csv windows.csv run_config.yaml
         unbiased/...     same layout; results.csv adds n_matched_pairs, matched_mean_kernel
 
-Windows, sweeps, seeds and random draws are those of the three source runs. Every
+Windows, sweeps, seeds and random draws are those of the source runs. Every
 comparison is checked: the standard estimate must reproduce the recorded
 distance_squared, and the matched pairs must agree with the perturbed window. A failed
 check stops that perturbation on that recording, is logged, and the run moves on. No
 existing file is changed.
+
+A source run made without MMD (SWD and Chamfer only) has no recorded values, so the first
+check is skipped for it, and the log and run_config.yaml say so. Scaling also checks that
+the source run used the same disk centre.
 
     python experiments/unbiased_perturbation_mmd.py                      full run
     python experiments/unbiased_perturbation_mmd.py --max-windows 3      smoke test
@@ -67,7 +71,7 @@ SOURCES = {
     "uniform_noise": "sampling_noise_20260921_210141_079777",
     "temporal_offset": "temporal_20260923_175125_279651",
     "spatial_offset": "spatial_20260922_181016_100519",
-    "spatial_scaling": "spatial_20260922_181016_100519",
+    "spatial_scaling": "scaling_20261223_192609_516894",  # corrected disk centre
     "spatial_jitter": "spatial_20260922_181016_100519",
 }
 ORDER = list(SOURCES)  # cheapest and most needed first, so a partial run is useful
@@ -184,6 +188,16 @@ def recorded_values(perturbation: str, trial: str) -> dict:
             for w, g, k, v in frame[KEY + ["distance_squared"]].itertuples(index=False)}
 
 
+def check_source_centre(perturbation: str, trial: Trial):
+    """Scaling must use the same disk centre as its source run (SWD and Chamfer)."""
+    if perturbation != "spatial_scaling":
+        return
+    path = PERTURBATION_DIR / SOURCES[perturbation] / trial.name / perturbation / "run_config.yaml"
+    source = yaml.safe_load(open(path))["trial"]["ellipse_centre"]
+    if list(trial.ellipse_centre) != list(source):
+        raise RuntimeError(f"disk centre {trial.ellipse_centre} differs from the source run's {source}")
+
+
 def check_reproduction(recorded, window_index, magnitude, estimates):
     for key in KERNELS:
         expected = recorded.get((int(window_index), round(float(magnitude), 9), key))
@@ -257,7 +271,13 @@ def run_one(perturbation, trial_name, run_dir, config, args, log):
         method.validate_coverage(trial, real, windows, sweep)
         if args.max_windows:
             windows = windows.head(args.max_windows)
+        check_source_centre(perturbation, trial)
         recorded = recorded_values(perturbation, trial_name)
+        source_has_mmd = bool(set(KERNELS) & set(source_config["metric_settings"]))
+        if source_has_mmd != bool(recorded):
+            raise RuntimeError("the source run's MMD rows do not match its settings")
+        if not source_has_mmd:
+            log(f"{trial_name} / {perturbation}: source run has no MMD, reproduction check skipped")
         window_config = {**config, "feature_scales": source_config["feature_scales"],
                          "sensor": source_config["sensor"]}
 
@@ -272,6 +292,8 @@ def run_one(perturbation, trial_name, run_dir, config, args, log):
                     "source_run": f"output/perturbation/{SOURCES[perturbation]}",
                     "rotation_period_us": trial.rotation_period_us,
                     "rotation_period_source": trial.rotation_period_source,
+                    "ellipse_centre": list(trial.ellipse_centre),
+                    "reproduction_check": "every comparison" if source_has_mmd else "skipped, no MMD in source run",
                     "sweep": [float(v) for v in sweep],
                     "seed": source_args.seed, "temporal_window_us": source_args.temporal_window,
                     "first_period": source_args.first_period, "periods": source_args.periods,
@@ -304,7 +326,8 @@ def run_one(perturbation, trial_name, run_dir, config, args, log):
                                                          source_args.seed)
                         estimates = both_estimates(window.points, modified, index_x, index_y,
                                                    config["mmd"])
-                    check_reproduction(recorded, row.window_index, magnitude, estimates)
+                    if source_has_mmd:
+                        check_reproduction(recorded, row.window_index, magnitude, estimates)
                     for name, rows in metric_rows(info, n, m, estimates).items():
                         writers[name].extend(rows)
                     computed += 1

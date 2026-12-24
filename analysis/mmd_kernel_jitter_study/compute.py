@@ -48,6 +48,8 @@ KERNEL_SIZES = [1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 75, 100, 150, 200, 300]
 TESTS = {"1": [16.0], "2": [2.0, 8.0, 32.0, 64.0, 128.0], "trial": [2.0, 8.0, 16.0, 128.0]}
 TRIAL_WINDOWS = [98, 196, 293]
 OVERNIGHT = ROOT / "output/perturbation/unbiased_perturbation_mmd_20261116_191351"
+# Scaling with the corrected disk centre (docs/known-issues.md, issue 2)
+SCALING_MMD_RUN = ROOT / "output/perturbation/unbiased_perturbation_mmd_scaling_20261223_193447"
 TOLERANCE = 1e-9
 KEYS = ["jitter_px", "kernel_px"]
 
@@ -75,8 +77,12 @@ def terms(x, y, index_x, index_y, mmd_config):
     return rows
 
 
+def reference_run(perturbation):
+    return SCALING_MMD_RUN if perturbation == "spatial_scaling" else OVERNIGHT
+
+
 def recorded(estimator, perturbation=PERTURBATION):
-    path = OVERNIGHT / estimator / TRIAL / perturbation / "results.csv"
+    path = reference_run(perturbation) / estimator / TRIAL / perturbation / "results.csv"
     frame = pd.read_csv(path, usecols=["window_index", "magnitude", "metric", "distance_squared"])
     frame["kernel_px"] = frame.metric.str.extract(r"mmd_rbf(\d+)", expand=False).astype(int)
     return frame.rename(columns={"magnitude": "jitter_px", "distance_squared": f"recorded_{estimator}"}
@@ -181,7 +187,7 @@ def main():
         "trial": TRIAL, "perturbation": perturbation,
         "magnitude_column": "jitter_px holds the perturbation magnitude",
         "source_run": f"output/perturbation/{SOURCES[perturbation]}",
-        "checked_against": str(OVERNIGHT.relative_to(ROOT).as_posix()),
+        "checked_against": str(reference_run(perturbation).relative_to(ROOT).as_posix()),
         "rotation_period_us": trial.rotation_period_us,
         "rotation_period_source": trial.rotation_period_source,
         "seed": source_args.seed, "temporal_window_us": source_args.temporal_window,

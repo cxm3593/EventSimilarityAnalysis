@@ -65,6 +65,8 @@ def validate_args(args, parser):
         parser.error("temporal_window and periods must be positive; first_period must be non-negative")
     if len(set(args.trials)) != len(args.trials) or len(set(args.evaluations)) != len(args.evaluations):
         parser.error("trials and evaluations must not contain duplicates")
+    if len(set(args.metrics)) != len(args.metrics):
+        parser.error("metrics must not contain duplicates")
     for method in METHODS.values():
         values = getattr(args, method.sweep_argument)
         if not np.all(np.isfinite(values)) or len(set(values)) != len(values):
@@ -88,6 +90,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--trials", "--trial", nargs="+", default=["optical_chopper_data_f1"])
     parser.add_argument("--output-dir", type=Path, default=Path("output/perturbation"))
     parser.add_argument("--evaluations", nargs="+", choices=list(METHODS), default=["spatial_offset"])
+    parser.add_argument("--metrics", nargs="+", choices=METRIC_KEYS, default=list(METRIC_KEYS),
+                        help="metrics to measure; the unbiased perturbation MMD has its own script")
     parser.add_argument("--temporal-window", type=int, default=5000, help="window length in microseconds")
     parser.add_argument("--first-period", type=int, default=0)
     parser.add_argument("--periods", type=int, default=1, help="rotations; use every complete window")
@@ -151,7 +155,7 @@ def main():
     """Run selected perturbations in order; retain partial CSVs if a job fails."""
     args = parse_args()
     config = load_config()
-    metrics = build_metrics(METRIC_KEYS, config)
+    metrics = build_metrics(args.metrics, config)
     run_dir = args.output_dir / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     run_dir.mkdir(parents=True, exist_ok=False)
     write_run_config(run_dir, args, config, metrics)

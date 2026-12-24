@@ -15,7 +15,8 @@ as <perturbation>_median_standard.html and <perturbation>_median_unbiased.html, 
 same dotted lines in the standard versions.
 
 SWD and Chamfer come from the original source runs in both figures, since the rerun
-covers MMD only. The plotting functions are copied unchanged from the notebook, which is
+covers MMD only. Scaling comes from its own two runs of 23 December 2026, made with the
+corrected disk centre (docs/known-issues.md, issue 2). The plotting functions are copied unchanged from the notebook, which is
 not edited. Before plotting, the standard medians are checked against the original runs.
 
     python analysis/unbiased_perturbation_mmd_figures.py output/perturbation/unbiased_perturbation_mmd_<run_id>
@@ -39,6 +40,10 @@ RESULTS_ROOT = REPO / "output" / "perturbation"
 UPDATED_RUN = RESULTS_ROOT / "spatial_20260922_181016_100519"
 SUITE_RUN = RESULTS_ROOT / "sampling_noise_20260921_210141_079777"
 TEMPORAL_RUN = RESULTS_ROOT / "temporal_20260923_175125_279651"
+# Scaling with the corrected disk centre. It replaces the scaling part of UPDATED_RUN
+# (SWD and Chamfer) and of the November MMD run.
+SCALING_RUN = RESULTS_ROOT / "scaling_20261223_192609_516894"
+SCALING_MMD_RUN = RESULTS_ROOT / "unbiased_perturbation_mmd_scaling_20261223_193447"
 
 # --- Copied from notebook/perturbation.ipynb (cell 1) -------------------------------
 FREQUENCIES = ["F1", "F2", "F3", "F4", "F5"]
@@ -83,20 +88,33 @@ def load_original_summary() -> pd.DataFrame:
     """The notebook's validated summary of the three source runs (cell 3, shortened)."""
     sources = {m: UPDATED_RUN if m.startswith("spatial") else SUITE_RUN for m in MODIFIER_ORDER}
     sources["temporal_offset"] = TEMPORAL_RUN
+    sources["spatial_scaling"] = SCALING_RUN
     signature = settings_signature(read_yaml(UPDATED_RUN / "run_config.yaml"))
+    # The scaling run measured SWD and Chamfer only; all other settings must agree.
+    scaling_signature = {**signature, "metric_settings": {
+        key: signature["metric_settings"][key] for key in ("swd", "chamfer")}}
+    if settings_signature(completed_config(SCALING_RUN)) != scaling_signature:
+        raise ValueError(f"Source run uses incompatible measurement settings: {SCALING_RUN}")
     for source in (SUITE_RUN, TEMPORAL_RUN):
         if settings_signature(completed_config(source)) != signature:
             raise ValueError(f"Source run uses incompatible measurement settings: {source}")
-    blocks = [validate_trial(sources[method], trial, method, signature)[0]
+    blocks = [validate_trial(sources[method], trial, method,
+                             scaling_signature if method == "spatial_scaling" else signature)[0]
               for trial, method in product(TRIALS, MODIFIER_ORDER)]
     return pd.concat(blocks, ignore_index=True)
+
+
+def mmd_run(run_dir: Path, method: str) -> Path:
+    """The MMD run that holds a perturbation: scaling has its own corrected run."""
+    return SCALING_MMD_RUN if method == "spatial_scaling" else run_dir
 
 
 def load_rerun_summary(run_dir: Path, estimator: str) -> pd.DataFrame:
     blocks = []
     for trial, method in product(TRIALS, MODIFIER_ORDER):
-        block = pd.read_csv(run_dir / estimator / trial / method / "summary.csv")
-        block["source_run"] = str((run_dir / estimator).resolve())
+        source = mmd_run(run_dir, method) / estimator
+        block = pd.read_csv(source / trial / method / "summary.csv")
+        block["source_run"] = str(source.resolve())
         blocks.append(block)
     return pd.concat(blocks, ignore_index=True)
 
@@ -127,7 +145,9 @@ def check_standard_matches(original: pd.DataFrame, standard: pd.DataFrame) -> fl
     keys = ["trial", "perturbation", "metric", "magnitude"]
     cols = ["median_distance", "q05_distance", "q95_distance"]
     a = original[original.metric.isin(MMD_METRICS)].set_index(keys)[cols].sort_index()
-    b = standard[standard.metric.isin(MMD_METRICS)].set_index(keys)[cols].sort_index()
+    # The original scaling run has no MMD, so there is nothing to compare for scaling.
+    b = standard[standard.metric.isin(MMD_METRICS) & (standard.perturbation != "spatial_scaling")]
+    b = b.set_index(keys)[cols].sort_index()
     if not a.index.equals(b.index):
         raise ValueError("Standard rerun and original runs cover different conditions.")
     difference = float((a - b).abs().to_numpy().max())
@@ -140,7 +160,7 @@ def signed_distance_medians(run_dir: Path) -> pd.DataFrame:
     """Median over windows of sign(MMD^2) * sqrt(|MMD^2|), standard estimator."""
     blocks = []
     for trial, method in product(TRIALS, MODIFIER_ORDER):
-        results = pd.read_csv(run_dir / "standard" / trial / method / "results.csv",
+        results = pd.read_csv(mmd_run(run_dir, method) / "standard" / trial / method / "results.csv",
                               usecols=["trial", "perturbation", "magnitude", "metric",
                                        "distance_squared", "status"])
         results = results[results.status == "ok"]

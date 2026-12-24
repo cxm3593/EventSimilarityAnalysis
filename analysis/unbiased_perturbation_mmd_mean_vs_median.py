@@ -24,6 +24,7 @@ Outputs, in <run>/mean_vs_median/:
 """
 
 import argparse
+import sys
 from datetime import datetime
 from itertools import product
 from pathlib import Path
@@ -36,6 +37,9 @@ import pandas as pd
 import plotly.graph_objects as go
 import yaml
 from plotly.subplots import make_subplots
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from analysis.unbiased_perturbation_mmd_figures import mmd_run  # noqa: E402
 
 FREQUENCIES = ["F1", "F2", "F3", "F4", "F5"]
 FREQUENCY_COLOURS = {
@@ -69,7 +73,7 @@ def load_windows(run_dir: Path) -> pd.DataFrame:
     """Per-window signed MMD^2 of the unbiased estimator, all recordings and perturbations."""
     blocks = []
     for trial, perturbation in product(TRIALS, PERTURBATIONS):
-        path = run_dir / "unbiased" / trial / perturbation / "results.csv"
+        path = mmd_run(run_dir, perturbation) / "unbiased" / trial / perturbation / "results.csv"
         block = pd.read_csv(path, usecols=["trial", "perturbation", "window_index", "period_index",
                                            "magnitude", "metric", "distance", "distance_squared", "status"])
         if (block.status != "ok").any():
@@ -103,7 +107,7 @@ def compare(windows: pd.DataFrame) -> pd.DataFrame:
 
 def check_against_summary(table: pd.DataFrame, run_dir: Path) -> float:
     """Largest difference to the run's own summary.csv (median distance, mean MMD^2)."""
-    blocks = [pd.read_csv(run_dir / "unbiased" / t / p / "summary.csv") for t, p in product(TRIALS, PERTURBATIONS)]
+    blocks = [pd.read_csv(mmd_run(run_dir, p) / "unbiased" / t / p / "summary.csv") for t, p in product(TRIALS, PERTURBATIONS)]
     summary = pd.concat(blocks, ignore_index=True)
     merged = table.merge(summary, on=["trial", "perturbation", "metric", "magnitude"], how="outer",
                          validate="one_to_one", indicator=True)
